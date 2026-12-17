@@ -29,6 +29,7 @@ type Direct struct {
 	gatewayState     string
 	gatewayEpoch     uint64
 	repository       *Repository
+	httpProxyHost    func() string
 	version          string
 	opMu             sync.Mutex
 	state            *directState
@@ -44,7 +45,7 @@ type Direct struct {
 }
 
 func NewDirect(repository *Repository, platform, architecture, version string) *Direct {
-	return &Direct{repository: repository, version: version, enrollSlots: make(chan struct{}, 16), status: StandaloneStatus{Phase: "waiting", Message: "Configure this Client's public endpoint to pair a phone.", Version: version}}
+	return &Direct{repository: repository, version: version, httpProxyHost: proxyendpoint.HTTPProxyHost, enrollSlots: make(chan struct{}, 16), status: StandaloneStatus{Phase: "waiting", Message: "Configure this Client's public endpoint to pair a phone.", Version: version}}
 }
 
 func (m *Direct) ensureLocked(ctx context.Context) error {
@@ -168,12 +169,22 @@ func (m *Direct) saveLocked(ctx context.Context, next *directState) error {
 }
 
 func (m *Direct) Status() StandaloneStatus {
+	// Resolve once per response, outside the service locks. Never persist a
+	// compatibility hostname or use it to start a listener.
+	httpHost := m.httpProxyHost()
 	m.opMu.Lock()
 	defer m.opMu.Unlock()
 	m.mu.RLock()
 	status := m.status
 	m.mu.RUnlock()
 	if m.state != nil {
+		if len(m.state.Phones) <= 1 {
+			slot := 0
+			if len(m.state.Phones) == 1 {
+				slot = m.state.Phones[0].Slot
+			}
+			status.HTTPAddress, status.SOCKSAddress = phoneAddresses(slot, httpHost)
+		}
 		for _, p := range m.state.Phones {
 			if m.phoneStatusLocked(p).Connected {
 				status.Connected = true
@@ -199,7 +210,7 @@ func (m *Direct) refreshLocked() {
 	if s == nil {
 		return
 	}
-	status := StandaloneStatus{Version: m.version, ClientID: s.ClientID, Generation: s.Generation, SOCKSAddress: proxyendpoint.SOCKSAddress(), HTTPAddress: proxyendpoint.HTTPProxyAddress(proxyendpoint.HTTPConnectPort), Phase: "waiting", Message: "Configure this Client's public endpoint to pair a phone."}
+	status := StandaloneStatus{Version: m.version, ClientID: s.ClientID, Generation: s.Generation, Phase: "waiting", Message: "Configure this Client's public endpoint to pair a phone."}
 	status.Transport = "hosted"
 	status.Message = "Activate Inevitable to connect this Client, then pair your phone."
 	status.ActivationState = "inactive"
@@ -250,14 +261,6 @@ func (m *Direct) refreshLocked() {
 			status.PhoneError = ps.Phase == "error"
 			status.Message = ps.Message
 		}
-	}
-	if len(s.Phones) > 1 {
-		status.SOCKSAddress = ""
-		status.HTTPAddress = ""
-	}
-	if len(s.Phones) == 1 {
-		status.SOCKSAddress = fmtPhoneAddress(s.Phones[0].Slot, false)
-		status.HTTPAddress = fmtPhoneAddress(s.Phones[0].Slot, true)
 	}
 	if status.Transport == "hosted" && status.GatewayState == "authorization_rejected" {
 		// Browser recovery must remain resumable while the old connector retries.
@@ -403,6 +406,7 @@ func (m *Direct) Revoke(ctx context.Context) error {
 	return m.removePhoneLocked(ctx, p.ID)
 }
 func (m *Direct) Proxy(ctx context.Context, kind string) (string, error) {
+	httpHost := m.copyHTTPHost(kind)
 	m.opMu.Lock()
 	defer m.opMu.Unlock()
 	if err := m.ensureLocked(ctx); err != nil {
@@ -424,7 +428,7 @@ func (m *Direct) Proxy(ctx context.Context, kind string) (string, error) {
 	if m.runtimeLocked(p.ID).denied {
 		return "", errDirectStorage
 	}
-	return phoneProxy(p, kind)
+	return phoneProxy(p, kind, httpHost)
 }
 
 func (m *Direct) replaceListenerLocked(listener net.Listener) {

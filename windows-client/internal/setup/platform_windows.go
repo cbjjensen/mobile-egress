@@ -23,6 +23,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"mobile-egress/windows-client/internal/proxyendpoint"
 )
 
 const (
@@ -241,6 +243,7 @@ func (platform *WindowsPlatform) IsElevated() (bool, error) {
 
 func (platform *WindowsPlatform) Confirm(fingerprint string) (bool, error) {
 	message := "Inevitable Mobile Relay Setup will trust and install software signed by this publisher certificate.\n\n" +
+		"For HTTP proxy compatibility, setup will add relay.test for 127.0.0.2 to the Windows hosts file if the name is unused.\n\n" +
 		"It will also install Microsoft's WebView2 runtime if needed. Keep an internet connection available and wait for Inevitable Mobile Relay to open; this can take several minutes.\n\n" +
 		"Optional: independently inspect Properties > Digital Signatures or use Get-AuthenticodeSignature from trusted system Windows PowerShell, and compare the signer with the SHA-256 fingerprint shared separately by the publisher.\n\n" +
 		"Expected SHA-256 fingerprint (reminder only; this setup-displayed value is not identity evidence):\n" + fingerprint + "\n\n" +
@@ -430,9 +433,15 @@ func (platform *WindowsPlatform) Install(files []InstallFile, identity Identity)
 		}
 		ops.finalize = service.install
 	}
-	return installVerifiedFiles(files, func(path string) error {
+	if err := installVerifiedFiles(files, func(path string) error {
 		return platform.VerifyAuthenticode(path, identity)
-	}, ops)
+	}, ops); err != nil {
+		return err
+	}
+	if path, err := proxyendpoint.WindowsHostsPath(); clientProduct && err == nil {
+		installRelayAlias(path)
+	}
+	return nil
 }
 
 type runningProcess struct {

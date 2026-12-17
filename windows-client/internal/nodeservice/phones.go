@@ -167,7 +167,7 @@ func (m *Direct) expirePhoneLocked(ctx context.Context) error {
 }
 func (m *Direct) phoneStatusLocked(p *directPhone) PhoneStatus {
 	rt := m.runtimeLocked(p.ID)
-	s := PhoneStatus{ID: p.ID, Name: p.Name, Slot: p.Slot, SOCKSAddress: fmtPhoneAddress(p.Slot, false), HTTPAddress: fmtPhoneAddress(p.Slot, true), Phase: "awaiting_phone", Message: "Scan the invitation on your phone.", ProxyRunning: rt.socks != nil && rt.http != nil}
+	s := PhoneStatus{ID: p.ID, Name: p.Name, Slot: p.Slot, Phase: "awaiting_phone", Message: "Scan the invitation on your phone.", ProxyRunning: rt.socks != nil && rt.http != nil}
 	if p.Invitation != nil && (p.Pairing == nil || !p.Pairing.Acknowledged) {
 		expiry := p.Invitation.ExpiresAt
 		s.InvitationExpiresAt = &expiry
@@ -204,6 +204,7 @@ func (m *Direct) phoneStatusLocked(p *directPhone) PhoneStatus {
 	return s
 }
 func (m *Direct) Phones(ctx context.Context) (PhonesStatus, error) {
+	httpHost := m.httpProxyHost()
 	m.opMu.Lock()
 	defer m.opMu.Unlock()
 	result := PhonesStatus{Phones: []PhoneStatus{}, MaxPhones: maxPhones}
@@ -214,7 +215,9 @@ func (m *Direct) Phones(ctx context.Context) (PhonesStatus, error) {
 	// and expose the target runtime uncertainty; mutations still return errors.
 	_ = m.expirePhoneLocked(ctx)
 	for _, p := range m.state.Phones {
-		result.Phones = append(result.Phones, m.phoneStatusLocked(p))
+		status := m.phoneStatusLocked(p)
+		status.HTTPAddress, status.SOCKSAddress = phoneAddresses(p.Slot, httpHost)
+		result.Phones = append(result.Phones, status)
 	}
 	sort.Slice(result.Phones, func(i, j int) bool { return result.Phones[i].Slot < result.Phones[j].Slot })
 	if p := pendingPhone(m.state); p != nil {
@@ -363,6 +366,7 @@ func (m *Direct) removePhoneLocked(ctx context.Context, id string) error {
 	return err
 }
 func (m *Direct) PhoneProxy(ctx context.Context, id, kind string) (string, error) {
+	httpHost := m.copyHTTPHost(kind)
 	m.opMu.Lock()
 	defer m.opMu.Unlock()
 	if err := m.ensureLocked(ctx); err != nil {
@@ -375,14 +379,21 @@ func (m *Direct) PhoneProxy(ctx context.Context, id, kind string) (string, error
 	if m.runtimeLocked(id).denied {
 		return "", errDirectStorage
 	}
-	return phoneProxy(p, kind)
+	return phoneProxy(p, kind, httpHost)
 }
-func phoneProxy(p *directPhone, kind string) (string, error) {
+func (m *Direct) copyHTTPHost(kind string) string {
 	if kind == "http" {
-		return fmt.Sprintf("%s:%s:%s", fmtPhoneAddress(p.Slot, true), p.Username, p.Password), nil
+		return m.httpProxyHost()
+	}
+	return ""
+}
+func phoneProxy(p *directPhone, kind, httpHost string) (string, error) {
+	httpAddress, socksAddress := phoneAddresses(p.Slot, httpHost)
+	if kind == "http" {
+		return fmt.Sprintf("%s:%s:%s", httpAddress, p.Username, p.Password), nil
 	}
 	if kind == "socks" {
-		u := url.URL{Scheme: "socks5", Host: fmtPhoneAddress(p.Slot, false), User: url.UserPassword(p.Username, p.Password)}
+		u := url.URL{Scheme: "socks5", Host: socksAddress, User: url.UserPassword(p.Username, p.Password)}
 		return u.String(), nil
 	}
 	return "", errors.New("Unknown proxy format.")
@@ -480,10 +491,7 @@ func (m *Direct) solePhoneLocked() (*directPhone, error) {
 	return m.state.Phones[0], nil
 }
 
-func fmtPhoneAddress(slot int, http bool) string {
-	port := 1080 + 2*slot
-	if http {
-		return proxyendpoint.HTTPProxyAddress(uint16(port + 1))
-	}
-	return proxyendpoint.Address(uint16(port))
+func phoneAddresses(slot int, httpHost string) (http, socks string) {
+	port := proxyendpoint.SOCKSPort + uint16(2*slot)
+	return fmt.Sprintf("%s:%d", httpHost, port+1), proxyendpoint.Address(port)
 }

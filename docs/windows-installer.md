@@ -59,6 +59,20 @@ Installation opens the Client app using the setup parent's desktop token: normal
 
 The default Agent TLS listener is TCP 8443. Its host-firewall rule is scoped to the exact Client executable, service and selected listener port. An unrelated rule with the same name is not adopted. Check/Retry firewall actions operate on the saved listener without regenerating pairing or endpoint state. Router forwarding and cloud ingress remain manual, including the additional EC2 security-group rule described in the [server networking guide](standalone-clients.md#hosted-servers-and-aws-ec2). Local HTTP 1081 and SOCKS 1080 stay on `127.0.0.2`.
 
+## HTTP proxy compatibility
+
+After a successful install, upgrade or repair, setup adds this line to `%SystemRoot%\System32\drivers\etc\hosts` if the name is unused.
+
+```text
+127.0.0.2 relay.test # Inevitable Mobile Relay
+```
+
+Setup preserves existing entries, including a manual `127.0.0.2 relay.test` mapping. The Client uses the name only when the hosts file maps it to the proxy and Windows resolves it exclusively to `127.0.0.2`. If the mapping is missing, blocked or conflicting, the Client keeps showing and copying the numeric address. A managed hosts file does not prevent installation.
+
+Use **Copy HTTP proxy** again on the computer running the Client. On a remote desktop, run both apps in that Windows installation. The second phone's HTTP line starts with `relay.test:1083:`. The Client keeps the same credentials and ports. SOCKS5 and both listeners stay on `127.0.0.2`.
+
+If you remove the Client, an administrator can remove the exact marked line above. Leave any pre-existing manual entries intact.
+
 ## Migrating an AWS-installed 1.x Client
 
 Run the signed 2.x installer locally on that workload. The recognized legacy service points to `C:\Program Files\MobileEgress\mobile-egress-client.exe` with protected state at `C:\ProgramData\MobileEgress\Client`. Migration verifies the exact known command/account, changes the service executable transactionally, and continues using that protected state directory. It does not decrypt/copy DPAPI state to a different account.

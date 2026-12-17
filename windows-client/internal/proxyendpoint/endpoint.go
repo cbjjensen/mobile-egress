@@ -24,9 +24,9 @@ func HTTPConnectAddress() string {
 }
 
 // HTTPProxyAddress is the application-facing HTTP endpoint. Do not use it to
-// bind a listener: on Mac its compatibility hostname requires DNS resolution.
+// bind a listener. Compatibility names are only for display and explicit copy.
 func HTTPProxyAddress(port uint16) string {
-	return net.JoinHostPort(httpProxyHost, strconv.Itoa(int(port)))
+	return net.JoinHostPort(HTTPProxyHost(), strconv.Itoa(int(port)))
 }
 
 func IP() net.IP {

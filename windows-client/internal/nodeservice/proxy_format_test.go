@@ -7,11 +7,13 @@ import (
 )
 
 // Copying and manual entry must agree, including after restoring a later slot.
-// Mac HTTP compatibility must not change the SOCKS endpoint or credentials.
+// HTTP compatibility must not change the SOCKS endpoint or credentials.
 func TestPhoneProxyCopyMatchesDisplayedAddresses(t *testing.T) {
 	httpHost, socksHost := "127.0.0.2", "127.0.0.2"
 	if runtime.GOOS == "darwin" {
 		httpHost, socksHost = "localtest.me", "127.0.0.1"
+	} else if runtime.GOOS == "windows" {
+		httpHost = "relay.test"
 	}
 	for _, tc := range []struct {
 		name, httpPort, socksPort string
@@ -24,6 +26,10 @@ func TestPhoneProxyCopyMatchesDisplayedAddresses(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			m, _, _ := directTestConfigured(t)
+			if runtime.GOOS == "windows" {
+				// Exercise a successful install without touching the machine's hosts file.
+				m.httpProxyHost = func() string { return "relay.test" }
+			}
 			next := m.cloneLocked()
 			next.Phones[0].Slot = tc.slot
 			next.Phones[0].Username = "fixture-user"
@@ -52,6 +58,14 @@ func TestPhoneProxyCopyMatchesDisplayedAddresses(t *testing.T) {
 					if got, err := copy(); err != nil || got != want {
 						t.Fatalf("%s %s proxy = %q, %v; want %q", name, kind, got, err, want)
 					}
+				}
+			}
+			if runtime.GOOS == "windows" {
+				m.httpProxyHost = func() string { return "127.0.0.2" }
+				got, err := m.PhoneProxy(ctx, phone.ID, "http")
+				numeric := "127.0.0.2:" + tc.httpPort
+				if err != nil || got != numeric+":fixture-user:fixture-password" || m.Status().HTTPAddress != numeric {
+					t.Fatal("alias removal did not restore the numeric HTTP endpoint")
 				}
 			}
 		})
