@@ -85,7 +85,9 @@ foreach ($scopeCase in @(
     @{ Version = '2.0.0'; Allowed = @('Desktop', 'Android', 'Desktop,Android', 'Windows,Android') },
     @{ Version = '2.0.7'; Allowed = @('Windows') },
     @{ Version = '2.0.8'; Allowed = @('Windows') },
-    @{ Version = '2.0.9'; Allowed = @('Desktop', 'Android', 'Desktop,Android', 'Windows,Android') }
+    @{ Version = '2.0.9'; Allowed = @('Desktop', 'Android', 'Desktop,Android', 'Windows,Android') },
+    @{ Version = '2.0.12'; Allowed = @('Windows') },
+    @{ Version = '2.0.13'; Allowed = @('Desktop', 'Android', 'Desktop,Android', 'Windows,Android') }
 )) {
     foreach ($candidateScope in @('Desktop', 'Windows', 'Android', 'Desktop,Android', 'Windows,Android', 'macOS', 'Desktop,Windows')) {
         $accepted = $true
@@ -156,6 +158,20 @@ foreach ($serverVersion in @('2.0.7', '2.0.8')) {
     Assert-Condition (($serverDownloadLinks | Where-Object { $_.Key -ceq 'client-macos' }).Tag -ceq 'v2.0.6') 'The Mac PKG must retain its existing published release.'
     Assert-Condition (($serverDownloadLinks | Where-Object { $_.Key -ceq 'client-macos-dmg' }).Tag -ceq 'v2.0.6') 'The Mac DMG must retain its existing published release.'
     Assert-Condition (($serverDownloadLinks | Where-Object { $_.Key -ceq 'android' }).Tag -ceq 'v2.0.3') 'Android must retain its existing published release.'
+}
+
+$aliasDefinitions = @(Get-MobileEgressReleaseArtifactDefinitions -RepositoryRoot 'C:\fixture' -Version '2.0.12' -Components @('Windows'))
+Assert-Condition (($aliasDefinitions.Name -join ',') -ceq 'InevitableMobileRelaySetup.exe') 'The HTTP hostname release must contain only the Windows installer.'
+$aliasLinks = @(Resolve-MobileEgressReleaseDownloadLinks -CurrentTag 'v2.0.12' -Version '2.0.12' -ReleasedArtifacts $aliasDefinitions -PublishedReleases @(
+    [pscustomobject]@{ tagName = 'v2.0.11'; isDraft = $false; assets = @([pscustomobject]@{ name = 'inevitable-mobile-relay-android-2.0.11.apk' }) },
+    [pscustomobject]@{ tagName = 'v2.0.10'; isDraft = $false; assets = @(
+        [pscustomobject]@{ name = 'inevitable-mobile-relay-macos-2.0.10-arm64.pkg' },
+        [pscustomobject]@{ name = 'inevitable-mobile-relay-macos-2.0.10-arm64.dmg' }
+    ) }
+))
+$expectedTags = @{ 'client-windows' = 'v2.0.12'; 'client-macos' = 'v2.0.10'; 'client-macos-dmg' = 'v2.0.10'; android = 'v2.0.11' }
+foreach ($key in $expectedTags.Keys) {
+    Assert-Condition (($aliasLinks | Where-Object { $_.Key -ceq $key }).Tag -ceq $expectedTags[$key]) "Unexpected $key link for Windows 2.0.12."
 }
 
 $desktopDefinitions = @(Get-MobileEgressReleaseArtifactDefinitions -RepositoryRoot 'C:\fixture' -Version '1.2.3' -Components @('Desktop'))

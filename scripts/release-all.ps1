@@ -549,6 +549,11 @@ function Get-MobileEgressReleasePolicy {
         $policy.ExactScope = 'Windows'
         $policy.ScopeError = 'The v2.0.8 Windows signature status hotfix must contain exactly Windows.'
     }
+    # The approved HTTP hostname pilot updates only the Windows installer.
+    if ($Version -ceq '2.0.12') {
+        $policy.ExactScope = 'Windows'
+        $policy.ScopeError = 'The v2.0.12 HTTP hostname pilot must contain exactly Windows.'
+    }
     if ($historicalPolicies.ContainsKey($Version)) {
         foreach ($entry in $historicalPolicies[$Version].GetEnumerator()) {
             $policy[$entry.Key] = $entry.Value
