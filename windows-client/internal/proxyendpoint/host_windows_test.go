@@ -15,8 +15,7 @@ func TestWindowsHTTPHostRequiresLocalMappingAndExclusiveLoopbackResolution(t *te
 		want        string
 	}{
 		{"manual", valid, []string{Host}, "inevitablerelay.test"},
-		{"previous alias alone", "127.0.0.2 relay.test\r\n", nil, Host},
-		{"upgraded", "127.0.0.2 relay.test\r\n" + valid, []string{Host}, "inevitablerelay.test"},
+		{"unrelated hostname", "127.0.0.2 other.test\r\n", nil, Host},
 		{"installed", "127.0.0.2 inevitablerelay.test # Inevitable Mobile Relay\r\n", []string{Host}, "inevitablerelay.test"},
 		{"no mapping", "# 127.0.0.2 inevitablerelay.test\n127.0.0.2 inevitablerelay.test.example\n", nil, Host},
 		{"other loopback", "127.0.0.1 inevitablerelay.test\n", nil, Host},

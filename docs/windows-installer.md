@@ -67,7 +67,7 @@ After a successful install, upgrade or repair, setup adds this line to `%SystemR
 127.0.0.2 inevitablerelay.test # Inevitable Mobile Relay
 ```
 
-Setup preserves existing entries, including any earlier `relay.test` mapping. It adds `inevitablerelay.test` only once. The Client uses the new name only when the hosts file maps it to the proxy and Windows resolves it exclusively to `127.0.0.2`. If the mapping is missing, blocked or conflicting, the Client keeps showing and copying the numeric address. A managed hosts file does not prevent installation.
+Setup preserves existing entries and adds `inevitablerelay.test` only once. The Client uses this hostname only when the hosts file maps it to the proxy and Windows resolves it exclusively to `127.0.0.2`. If the mapping is missing, blocked or conflicting, the Client keeps showing and copying the numeric address. A managed hosts file does not prevent installation.
 
 Use **Copy HTTP proxy** again on the computer running the Client. On a remote desktop, run both apps in that Windows installation. The second phone's HTTP line starts with `inevitablerelay.test:1083:`. The Client keeps the same credentials and ports. SOCKS5 and both listeners stay on `127.0.0.2`.
 
