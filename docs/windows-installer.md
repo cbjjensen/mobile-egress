@@ -64,12 +64,12 @@ The default Agent TLS listener is TCP 8443. Its host-firewall rule is scoped to 
 After a successful install, upgrade or repair, setup adds this line to `%SystemRoot%\System32\drivers\etc\hosts` if the name is unused.
 
 ```text
-127.0.0.2 relay.test # Inevitable Mobile Relay
+127.0.0.2 inevitablerelay.test # Inevitable Mobile Relay
 ```
 
-Setup preserves existing entries, including a manual `127.0.0.2 relay.test` mapping. The Client uses the name only when the hosts file maps it to the proxy and Windows resolves it exclusively to `127.0.0.2`. If the mapping is missing, blocked or conflicting, the Client keeps showing and copying the numeric address. A managed hosts file does not prevent installation.
+Setup preserves existing entries, including any earlier `relay.test` mapping. It adds `inevitablerelay.test` only once. The Client uses the new name only when the hosts file maps it to the proxy and Windows resolves it exclusively to `127.0.0.2`. If the mapping is missing, blocked or conflicting, the Client keeps showing and copying the numeric address. A managed hosts file does not prevent installation.
 
-Use **Copy HTTP proxy** again on the computer running the Client. On a remote desktop, run both apps in that Windows installation. The second phone's HTTP line starts with `relay.test:1083:`. The Client keeps the same credentials and ports. SOCKS5 and both listeners stay on `127.0.0.2`.
+Use **Copy HTTP proxy** again on the computer running the Client. On a remote desktop, run both apps in that Windows installation. The second phone's HTTP line starts with `inevitablerelay.test:1083:`. The Client keeps the same credentials and ports. SOCKS5 and both listeners stay on `127.0.0.2`.
 
 If you remove the Client, an administrator can remove the exact marked line above. Leave any pre-existing manual entries intact.
 

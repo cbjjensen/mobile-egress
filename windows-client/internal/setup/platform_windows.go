@@ -243,7 +243,7 @@ func (platform *WindowsPlatform) IsElevated() (bool, error) {
 
 func (platform *WindowsPlatform) Confirm(fingerprint string) (bool, error) {
 	message := "Inevitable Mobile Relay Setup will trust and install software signed by this publisher certificate.\n\n" +
-		"For HTTP proxy compatibility, setup will add relay.test for 127.0.0.2 to the Windows hosts file if the name is unused.\n\n" +
+		"For HTTP proxy compatibility, setup will add " + proxyendpoint.RelayAlias + " for " + proxyendpoint.Host + " to the Windows hosts file if the name is unused.\n\n" +
 		"It will also install Microsoft's WebView2 runtime if needed. Keep an internet connection available and wait for Inevitable Mobile Relay to open; this can take several minutes.\n\n" +
 		"Optional: independently inspect Properties > Digital Signatures or use Get-AuthenticodeSignature from trusted system Windows PowerShell, and compare the signer with the SHA-256 fingerprint shared separately by the publisher.\n\n" +
 		"Expected SHA-256 fingerprint (reminder only; this setup-displayed value is not identity evidence):\n" + fingerprint + "\n\n" +

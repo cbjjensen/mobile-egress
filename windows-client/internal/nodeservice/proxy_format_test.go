@@ -13,7 +13,7 @@ func TestPhoneProxyCopyMatchesDisplayedAddresses(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		httpHost, socksHost = "localtest.me", "127.0.0.1"
 	} else if runtime.GOOS == "windows" {
-		httpHost = "relay.test"
+		httpHost = "inevitablerelay.test"
 	}
 	for _, tc := range []struct {
 		name, httpPort, socksPort string
@@ -28,7 +28,7 @@ func TestPhoneProxyCopyMatchesDisplayedAddresses(t *testing.T) {
 			m, _, _ := directTestConfigured(t)
 			if runtime.GOOS == "windows" {
 				// Exercise a successful install without touching the machine's hosts file.
-				m.httpProxyHost = func() string { return "relay.test" }
+				m.httpProxyHost = func() string { return "inevitablerelay.test" }
 			}
 			next := m.cloneLocked()
 			next.Phones[0].Slot = tc.slot

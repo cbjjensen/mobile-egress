@@ -7,16 +7,18 @@ import (
 )
 
 func TestInstallRelayAliasPreservesExistingHosts(t *testing.T) {
-	const entry = "127.0.0.2 relay.test # Inevitable Mobile Relay"
+	const entry = "127.0.0.2 inevitablerelay.test # Inevitable Mobile Relay"
 	for _, test := range []struct{ name, before, appendText string }{
 		{"empty", "", entry + "\r\n"},
 		{"no final newline", "127.0.0.1 localhost", "\r\n" + entry + "\r\n"},
-		{"comment", "# 192.0.2.1 relay.test\r\n", entry + "\r\n"},
+		{"comment", "# 192.0.2.1 inevitablerelay.test\r\n", entry + "\r\n"},
 		{"LF and BOM", "\xef\xbb\xbf127.0.0.1 other.test\n", entry + "\n"},
-		{"manual", "127.0.0.2 relay.test", ""},
-		{"alias", "127.0.0.2 other\tRELAY.TEST # user\n", ""},
-		{"conflict", "192.0.2.1 relay.test.\r\n", ""},
-		{"conflicting IPv6", "127.0.0.2 relay.test\n::1 relay.test\n", ""},
+		{"manual", "127.0.0.2 inevitablerelay.test", ""},
+		{"previous manual alias", "127.0.0.2 relay.test", "\r\n" + entry + "\r\n"},
+		{"previous installer", "127.0.0.2 relay.test # Inevitable Mobile Relay\r\n", entry + "\r\n"},
+		{"alias", "127.0.0.2 other\tINEVITABLERELAY.TEST # user\n", ""},
+		{"conflict", "192.0.2.1 inevitablerelay.test.\r\n", ""},
+		{"conflicting IPv6", "127.0.0.2 inevitablerelay.test\n::1 inevitablerelay.test\n", ""},
 		{"binary", "1\x002\x007\x00", ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -54,7 +56,7 @@ func TestInstallRelayAliasSkipsLinkedFile(t *testing.T) {
 func TestInstallRelayAliasCreatesMissingFileAndRespectsReadOnly(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "hosts")
 	installRelayAlias(path)
-	if got, err := os.ReadFile(path); err != nil || string(got) != "127.0.0.2 relay.test # Inevitable Mobile Relay\r\n" {
+	if got, err := os.ReadFile(path); err != nil || string(got) != "127.0.0.2 inevitablerelay.test # Inevitable Mobile Relay\r\n" {
 		t.Fatalf("new hosts = %q, error = %v", got, err)
 	}
 	const managed = "# managed by administrator\r\n"

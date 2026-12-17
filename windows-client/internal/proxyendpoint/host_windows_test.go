@@ -8,17 +8,19 @@ import (
 )
 
 func TestWindowsHTTPHostRequiresLocalMappingAndExclusiveLoopbackResolution(t *testing.T) {
-	const valid = "127.0.0.2 other.test RELAY.TEST # user's entry\r\n"
+	const valid = "127.0.0.2 other.test INEVITABLERELAY.TEST # user's entry\r\n"
 	for _, test := range []struct {
 		name, hosts string
 		resolved    []string
 		want        string
 	}{
-		{"manual", valid, []string{Host}, "relay.test"},
-		{"installed", "127.0.0.2 relay.test # Inevitable Mobile Relay\r\n", []string{Host}, "relay.test"},
-		{"no mapping", "# 127.0.0.2 relay.test\n127.0.0.2 relay.test.example\n", nil, Host},
-		{"other loopback", "127.0.0.1 relay.test\n", nil, Host},
-		{"conflict", valid + "192.0.2.1 other relay.test.\n", nil, Host},
+		{"manual", valid, []string{Host}, "inevitablerelay.test"},
+		{"previous alias alone", "127.0.0.2 relay.test\r\n", nil, Host},
+		{"upgraded", "127.0.0.2 relay.test\r\n" + valid, []string{Host}, "inevitablerelay.test"},
+		{"installed", "127.0.0.2 inevitablerelay.test # Inevitable Mobile Relay\r\n", []string{Host}, "inevitablerelay.test"},
+		{"no mapping", "# 127.0.0.2 inevitablerelay.test\n127.0.0.2 inevitablerelay.test.example\n", nil, Host},
+		{"other loopback", "127.0.0.1 inevitablerelay.test\n", nil, Host},
+		{"conflict", valid + "192.0.2.1 other inevitablerelay.test.\n", nil, Host},
 		{"unresolved", valid, []string{}, Host},
 		{"redirected", valid, []string{"192.0.2.1"}, Host},
 		{"ambiguous", valid, []string{Host, "::1"}, Host},
@@ -29,7 +31,7 @@ func TestWindowsHTTPHostRequiresLocalMappingAndExclusiveLoopbackResolution(t *te
 				t.Fatal(err)
 			}
 			got := windowsHTTPHost(path, func(ctx context.Context, name string) ([]string, error) {
-				if _, ok := ctx.Deadline(); !ok || test.resolved == nil || name != "relay.test" {
+				if _, ok := ctx.Deadline(); !ok || test.resolved == nil || name != "inevitablerelay.test" {
 					t.Fatalf("unexpected lookup for %s", name)
 				}
 				return test.resolved, nil
@@ -48,7 +50,7 @@ func TestWindowsHTTPHostRechecksMappingBeforeLookup(t *testing.T) {
 		lookups++
 		return []string{Host}, nil
 	}
-	if err := os.WriteFile(path, []byte("127.0.0.2 relay.test\r\n"), 0600); err != nil {
+	if err := os.WriteFile(path, []byte("127.0.0.2 inevitablerelay.test\r\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if windowsHTTPHost(path, lookup) != RelayAlias {

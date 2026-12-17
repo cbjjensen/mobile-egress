@@ -16,7 +16,7 @@ import (
 
 const (
 	Host          = "127.0.0.2"
-	RelayAlias    = "relay.test"
+	RelayAlias    = "inevitablerelay.test"
 	MaxHostsBytes = 4 << 20
 )
 
@@ -44,7 +44,7 @@ func ReadRelayHosts(r io.Reader) (data []byte, mapped bool, err error) {
 		for i, field := range fields {
 			if strings.EqualFold(strings.TrimSuffix(field, "."), RelayAlias) {
 				if i == 0 || fields[0] != Host {
-					return nil, false, errors.New("conflicting relay.test mapping")
+					return nil, false, errors.New("conflicting " + RelayAlias + " mapping")
 				}
 				mapped = true
 			}
